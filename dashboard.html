@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0e14">
+<title>AUTO_TRADER Mobile</title>
+<style>
+  :root{
+    --bg:#0a0e14; --card:#131a24; --card2:#1a2330; --border:#243040;
+    --text:#e6edf3; --muted:#7d8896; --accent:#22d3ee; --accent2:#a78bfa;
+    --win:#34d399; --lose:#f87171; --warn:#fbbf24;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; overflow-x:hidden;}
+  body{background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+    font-size:15px;}
+  header{position:sticky; top:0; z-index:30; background:rgba(10,14,20,0.95);
+    backdrop-filter:blur(8px); border-bottom:1px solid var(--border);
+    padding:10px 16px; display:flex; align-items:center; justify-content:space-between;}
+  .logo{font-weight:800; letter-spacing:1px; font-size:14px;}
+  .logo span{color:var(--accent);}
+  .status{font-size:10px; color:var(--muted); text-align:right; line-height:1.4;}
+  .dot{display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--win); margin-right:4px;}
+  .dot.err{background:var(--lose);}
+  .tabs{display:flex; gap:6px; justify-content:center; padding:10px 0 4px;
+    position:sticky; top:41px; z-index:29; background:var(--bg);}
+  .tab{font-size:12px; color:var(--muted); padding:5px 18px; border-radius:20px;
+    background:var(--card); border:1px solid var(--border);}
+  .tab.active{color:#04141a; background:var(--accent); border-color:var(--accent); font-weight:700;}
+  .hint{font-size:10px; color:var(--muted); text-align:center; margin-top:2px;}
+  .slider{display:flex; width:200%; transition:transform 0.28s ease;}
+  .page{width:50%; padding:12px 14px 90px; flex-shrink:0;}
+  .hero{background:linear-gradient(135deg,var(--card),var(--card2));
+    border:1px solid var(--border); border-radius:16px; padding:18px; margin-bottom:12px;}
+  .hero-label{font-size:12px; color:var(--muted); margin-bottom:4px;}
+  .hero-pnl{font-size:32px; font-weight:800; line-height:1.1;}
+  .asset-big{font-size:30px; font-weight:800;}
+  .hero-rate{font-size:14px; font-weight:700; margin-top:3px;}
+  .hero-sub{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px;}
+  .hero-sub div{font-size:11px; color:var(--muted);}
+  .hero-sub b{display:block; font-size:16px; color:var(--text); margin-top:2px;}
+  .turnover{margin-top:12px; padding-top:12px; border-top:1px solid var(--border);
+    display:flex; justify-content:space-between; font-size:12px; color:var(--muted);}
+  .turnover b{color:var(--text); font-size:14px;}
+  .section-title{font-size:12px; color:var(--muted); margin:16px 4px 8px; font-weight:600;
+    text-transform:uppercase; letter-spacing:0.5px;}
+  .strat{background:var(--card); border:1px solid var(--border); border-radius:12px;
+    padding:13px; margin-bottom:9px;}
+  .strat-head{display:flex; align-items:center; justify-content:space-between;}
+  .strat-name{font-size:16px; font-weight:700;}
+  .strat-badge{font-size:10px; padding:2px 8px; border-radius:20px; background:var(--card2); color:var(--muted); margin-left:4px;}
+  .strat-pnl{font-size:19px; font-weight:800;}
+  .strat-rate{font-size:11px; margin-top:1px; text-align:right;}
+  .strat-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:10px;}
+  .strat-hold{margin-top:9px; padding-top:9px; border-top:1px solid var(--border);
+    font-size:12px; color:var(--muted);}
+  .strat-hold b{color:var(--text); font-size:13px;}
+  .cell{background:var(--card2); border-radius:7px; padding:7px 4px; text-align:center;}
+  .cell-label{font-size:9px; color:var(--muted);}
+  .cell-val{font-size:14px; font-weight:700; margin-top:2px;}
+  .win{color:var(--win);} .lose{color:var(--lose);} .muted{color:var(--muted);}
+  .chart-card{background:var(--card); border:1px solid var(--border);
+    border-radius:12px; padding:14px; margin-bottom:12px;}
+  svg{width:100%; height:auto; display:block;}
+  .date-pick{background:var(--card2); border:1px solid var(--border); color:var(--text);
+    border-radius:8px; padding:9px 12px; font-size:14px; width:100%; margin-bottom:12px;}
+  /* 期間ボタン */
+  .period-bar{display:flex; gap:5px; margin-bottom:12px;}
+  .pbtn{flex:1; text-align:center; font-size:13px; padding:9px 0; border-radius:8px;
+    background:var(--card); border:1px solid var(--border); color:var(--muted); font-weight:600;}
+  .pbtn.active{background:var(--accent); border-color:var(--accent); color:#04141a;}
+  .pbtn.cal{flex:0 0 44px; font-size:16px;}
+  .cal-panel{background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:12px; margin-bottom:12px; display:none;}
+  .cal-panel.open{display:block;}
+  .cal-row{display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:13px;}
+  .cal-row label{width:42px; color:var(--muted);}
+  .cal-row input{flex:1; background:var(--card2); border:1px solid var(--border);
+    color:var(--text); border-radius:6px; padding:7px 10px; font-size:14px;}
+  .cal-apply{width:100%; background:var(--accent2); color:#0a0e14; border:none;
+    border-radius:8px; padding:9px; font-size:14px; font-weight:700; margin-top:4px;}
+  .empty{text-align:center; color:var(--muted); padding:36px 20px; font-size:13px; line-height:1.6;}
+  /* ★更新ボタンをヘッダーに固定（旧FABから移動）。ヘッダー自体がsticky top:0なので常に上部に残る。 */
+  .hdr-refresh{background:var(--accent); color:#04141a; border:none; border-radius:20px;
+    padding:8px 16px; font-size:13px; font-weight:700; margin-left:10px; flex-shrink:0;
+    display:flex; align-items:center; gap:6px; white-space:nowrap;}
+  .hdr-refresh:active{transform:scale(0.96);}
+  .hdr-refresh:disabled{opacity:0.6;}
+  .spin{display:inline-block; width:14px; height:14px; border:2px solid rgba(4,20,26,0.3);
+    border-top-color:#04141a; border-radius:50%; animation:spin 0.7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  /* ★2026/10/12 今日の状況 */
+  .today{background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px 13px; margin-bottom:12px;}
+  .today-head{display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--muted); margin-bottom:8px;}
+  .today-flag{font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px; background:var(--card2); color:var(--muted);}
+  .today-flag.on{background:var(--warn); color:#1a1200;}
+  .trow{display:flex; justify-content:space-between; gap:10px; font-size:13px; padding:5px 0; border-top:1px solid var(--border);}
+  .trow:first-of-type{border-top:none;}
+  .trow span{color:var(--muted); flex-shrink:0;}
+  .trow b{text-align:right; font-weight:700;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">AUTO<span>_</span>TRADER</div>
+  <div class="status">
+    <div id="statusLine"><span class="dot err"></span>接続待ち</div>
+    <div id="updateLine"></div>
+    <div id="alphaLine" style="margin-top:2px;"></div>
+  </div>
+  <button class="hdr-refresh" id="refreshBtn" onclick="loadData()">
+    <span id="fabIcon">⟳</span> 更新
+  </button>
+</header>
+
+<div class="tabs">
+  <div class="tab active" id="tab0" onclick="goPage(0)">戦績</div>
+  <div class="tab" id="tab1" onclick="goPage(1)">資産</div>
+</div>
+<div class="hint" id="swipeHint">← 左右にスワイプで切替 →</div>
+
+<div class="slider" id="slider">
+
+  <!-- ページ1：戦績 -->
+  <div class="page">
+    <div class="period-bar">
+      <div class="pbtn active" data-p="day"  onclick="setPeriod('day')">日</div>
+      <div class="pbtn"        data-p="week" onclick="setPeriod('week')">週</div>
+      <div class="pbtn"        data-p="month" onclick="setPeriod('month')">月</div>
+      <div class="pbtn"        data-p="3day" onclick="setPeriod('3day')">3日</div>
+      <div class="pbtn"        data-p="all"  onclick="setPeriod('all')">全</div>
+      <div class="pbtn cal"    data-p="cal"  onclick="toggleCal()">📅</div>
+    </div>
+    <div class="cal-panel" id="calPanel">
+      <div class="cal-row"><label>開始</label><input type="date" id="calFrom"></div>
+      <div class="cal-row"><label>終了</label><input type="date" id="calTo"></div>
+      <button class="cal-apply" onclick="applyCal()">この期間で表示</button>
+    </div>
+    <div class="today" id="todayBox">
+      <div class="today-head"><span id="todayDate">今日の状況</span><span class="today-flag" id="todayFlag">—</span></div>
+      <div id="todayRows"><div class="trow"><span>取得中…</span><b></b></div></div>
+    </div>
+    <div class="hero">
+      <div class="hero-label">損益（<span id="periodLabel">全期間</span>）</div>
+      <div class="hero-pnl" id="totalPnl">—</div>
+      <div class="hero-rate" id="totalRate"></div>
+      <div class="hero-sub">
+        <div>勝率<b id="totalWr">—</b></div>
+        <div>決済<b id="totalTrades">—</b></div>
+        <div>発火<b id="totalSignals">—</b></div>
+      </div>
+      <div class="hero-sub">
+        <div>購入<b id="totalEntries">—</b></div>
+        <div>保有<b id="totalHolding">—</b></div>
+        <div></div>
+      </div>
+      <div class="turnover">
+        <span>売買代金 <b id="turnover">—</b></span>
+        <span>資金稼働率 <b id="turnoverRate">—</b></span>
+      </div>
+    </div>
+    <div class="section-title" style="text-transform:none">戦略別（α・B・インバース・δ）</div>
+    <div id="stratList"><div class="empty">データ取得中…</div></div>
+  </div>
+
+  <!-- ページ2：資産 -->
+  <div class="page">
+    <div class="hero">
+      <div class="hero-label">累積損益（9/1〜）</div>
+      <div class="asset-big" id="assetCum">—</div>
+      <div class="hero-rate" id="assetRate"></div>
+      <div class="turnover">
+        <span>元金 <b id="assetBase">¥10,000,000</b></span>
+        <span>推定総資産 <b id="assetTotal">—</b></span>
+      </div>
+    </div>
+    <div class="section-title">資産推移（累積・9/1〜）</div>
+    <div class="chart-card"><div id="chartArea"><div class="empty">データ取得中…</div></div></div>
+    <div class="section-title">日次損益（9/1〜）</div>
+    <div class="chart-card"><div id="dailyArea"><div class="empty">—</div></div></div>
+  </div>
+
+</div>
+
+<!-- 更新ボタンはヘッダーに移動（ヘッダー固定）。旧FABは廃止。 -->
+
+<script>
+/* ★dashboard_snapshot.py が埋め込んだデータ（2026/11/29 16:00 時点）。/api/… を取りに行く代わりにこれを返す */
+window.__SNAP__ = {"/api/summary": {"capital": 20000000.0, "dates": {"20260429": {}, "20260430": {}, "20260501": {}, "20260505": {}, "20260507": {}, "20260508": {}, "20260511": {}, "20260512": {}, "20260514": {}, "20260515": {}, "20260518": {}, "20260519": {}, "20260520": {}, "20260521": {}, "20260525": {}, "20260526": {}, "20260527": {}, "20260601": {}, "20260605": {}, "20260610": {}, "20260616": {}, "20260629": {}, "20260630": {}, "20260701": {}, "20260702": {}, "20260703": {}, "20260706": {}, "20260707": {}, "20260708": {}, "20260715": {}, "20260716": {"A": {"fires": 243, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 220, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "C": {"fires": 34, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 2, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260717": {"A": {"fires": 387, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 491, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "C": {"fires": 17, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 5, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260719": {}, "20260722": {"A": {"fires": 269, "entries": 3, "decided": 3, "wins": 1, "pnl": 2830.0, "turnover": 792930.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 423, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "C": {"fires": 33, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 6, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260723": {"A": {"fires": 352, "entries": 3, "decided": 2, "wins": 0, "pnl": -4240.0, "turnover": 785230.0, "open_count": 1, "open_amount": 284250.0}, "B": {"fires": 422, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "C": {"fires": 18, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 4, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260724": {"A": {"fires": 60, "entries": 4, "decided": 4, "wins": 2, "pnl": 5370.0, "turnover": 793360.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 143, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "C": {"fires": 24, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 3, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260727": {"A": {"fires": 32, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 76, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "C": {"fires": 28, "entries": 4, "decided": 4, "wins": 2, "pnl": 2120.0, "turnover": 793230.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 7, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260728": {"A": {"fires": 34, "entries": 2, "decided": 2, "wins": 0, "pnl": -3950.0, "turnover": 627450.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 81, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "C": {"fires": 9, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 8, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260729": {"A": {"fires": 60, "entries": 23, "decided": 23, "wins": 12, "pnl": 28250.0, "turnover": 8936400.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 43, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "C": {"fires": 20, "entries": 12, "decided": 12, "wins": 8, "pnl": 22680.0, "turnover": 4972300.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 10, "entries": 5, "decided": 5, "wins": 5, "pnl": 24340.0, "turnover": 1929030.0, "open_count": 0, "open_amount": 0.0}}, "20260730": {"A": {"fires": 76, "entries": 38, "decided": 38, "wins": 15, "pnl": -2070.0, "turnover": 16006690.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 38, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "C": {"fires": 16, "entries": 9, "decided": 9, "wins": 2, "pnl": -11840.0, "turnover": 3793310.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 10, "entries": 7, "decided": 7, "wins": 1, "pnl": -8230.0, "turnover": 2603880.0, "open_count": 0, "open_amount": 0.0}}, "20260731": {"A": {"fires": 37, "entries": 24, "decided": 24, "wins": 7, "pnl": -8890.0, "turnover": 9944090.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 72, "entries": 2, "decided": 2, "wins": 1, "pnl": 900.0, "turnover": 847950.0, "open_count": 0, "open_amount": 0.0}, "C": {"fires": 28, "entries": 18, "decided": 18, "wins": 3, "pnl": -27860.0, "turnover": 7347860.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 8, "entries": 5, "decided": 5, "wins": 3, "pnl": 6940.0, "turnover": 1841200.0, "open_count": 0, "open_amount": 0.0}}, "20260802": {}, "20260803": {"A": {"fires": 9, "entries": 7, "decided": 7, "wins": 4, "pnl": 10700.0, "turnover": 2520350.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 154, "entries": 16, "decided": 16, "wins": 11, "pnl": 31650.0, "turnover": 6678370.0, "open_count": 0, "open_amount": 0.0}, "C": {"fires": 3, "entries": 3, "decided": 3, "wins": 1, "pnl": 1200.0, "turnover": 1212600.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 1, "entries": 1, "decided": 1, "wins": 0, "pnl": -1600.0, "turnover": 262850.0, "open_count": 0, "open_amount": 0.0}, "E": {"fires": 12, "entries": 2, "decided": 2, "wins": 0, "pnl": -5390.0, "turnover": 974610.0, "open_count": 0, "open_amount": 0.0}}, "20260804": {"A": {"fires": 10, "entries": 9, "decided": 9, "wins": 5, "pnl": 6800.0, "turnover": 11228400.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 223, "entries": 15, "decided": 15, "wins": 6, "pnl": 36000.0, "turnover": 14145250.0, "open_count": 0, "open_amount": 0.0}, "C": {"fires": 18, "entries": 2, "decided": 2, "wins": 0, "pnl": -14000.0, "turnover": 2882650.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 2, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "E": {"fires": 17, "entries": 6, "decided": 6, "wins": 5, "pnl": 100680.0, "turnover": 8047910.0, "open_count": 0, "open_amount": 0.0}}, "20260805": {"A": {"fires": 6, "entries": 2, "decided": 2, "wins": 2, "pnl": 17880.0, "turnover": 1977180.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 207, "entries": 11, "decided": 11, "wins": 6, "pnl": 22640.0, "turnover": 14722220.0, "open_count": 0, "open_amount": 0.0}, "C": {"fires": 29, "entries": 13, "decided": 13, "wins": 6, "pnl": -3180.0, "turnover": 13192960.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 2, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "E": {"fires": 10, "entries": 4, "decided": 4, "wins": 4, "pnl": 51550.0, "turnover": 5667350.0, "open_count": 0, "open_amount": 0.0}}, "20260806": {"A": {"fires": 8, "entries": 3, "decided": 3, "wins": 3, "pnl": 32450.0, "turnover": 3524210.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 152, "entries": 8, "decided": 8, "wins": 5, "pnl": 53100.0, "turnover": 15254400.0, "open_count": 0, "open_amount": 0.0}, "C": {"fires": 32, "entries": 11, "decided": 11, "wins": 2, "pnl": -55590.0, "turnover": 12738700.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 2, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "E": {"fires": 8, "entries": 1, "decided": 1, "wins": 0, "pnl": -9200.0, "turnover": 1778400.0, "open_count": 0, "open_amount": 0.0}}, "20260807": {"A": {"fires": 8, "entries": 4, "decided": 4, "wins": 2, "pnl": -4050.0, "turnover": 5202800.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 80, "entries": 3, "decided": 3, "wins": 3, "pnl": 21900.0, "turnover": 3748700.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 6, "entries": 5, "decided": 5, "wins": 3, "pnl": 27050.0, "turnover": 6452500.0, "open_count": 0, "open_amount": 0.0}, "E": {"fires": 19, "entries": 8, "decided": 8, "wins": 3, "pnl": 1050.0, "turnover": 11569700.0, "open_count": 0, "open_amount": 0.0}}, "20260808": {}, "20260809": {}, "20260810": {}, "20260811": {}, "20260812": {"A": {"fires": 10, "entries": 1, "decided": 1, "wins": 1, "pnl": 8700.0, "turnover": 1126800.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 251, "entries": 11, "decided": 11, "wins": 7, "pnl": 24980.0, "turnover": 7221260.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 7, "entries": 2, "decided": 2, "wins": 1, "pnl": -1180.0, "turnover": 1335240.0, "open_count": 0, "open_amount": 0.0}, "E": {"fires": 24, "entries": 9, "decided": 9, "wins": 3, "pnl": -12850.0, "turnover": 11810500.0, "open_count": 0, "open_amount": 0.0}}, "20260813": {"A": {"fires": 10, "entries": 2, "decided": 2, "wins": 0, "pnl": -590.0, "turnover": 140100.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 245, "entries": 14, "decided": 14, "wins": 9, "pnl": 24600.0, "turnover": 11852870.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 7, "entries": 2, "decided": 2, "wins": 0, "pnl": -8140.0, "turnover": 1385460.0, "open_count": 0, "open_amount": 0.0}, "E": {"fires": 34, "entries": 8, "decided": 8, "wins": 2, "pnl": -14360.0, "turnover": 9463440.0, "open_count": 0, "open_amount": 0.0}}, "20260814": {"A": {"fires": 8, "entries": 3, "decided": 3, "wins": 3, "pnl": 15520.0, "turnover": 3007650.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 165, "entries": 11, "decided": 11, "wins": 3, "pnl": -12620.0, "turnover": 12594010.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 6, "entries": 5, "decided": 5, "wins": 1, "pnl": -30310.0, "turnover": 5634940.0, "open_count": 0, "open_amount": 0.0}}, "20260815": {}, "20260817": {"A": {"fires": 8, "entries": 1, "decided": 1, "wins": 0, "pnl": -7000.0, "turnover": 1429000.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 206, "entries": 16, "decided": 16, "wins": 5, "pnl": -40220.0, "turnover": 21709040.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 5, "entries": 1, "decided": 1, "wins": 1, "pnl": 17100.0, "turnover": 1269300.0, "open_count": 0, "open_amount": 0.0}}, "20260818": {"A": {"fires": 4, "entries": 1, "decided": 1, "wins": 0, "pnl": -6700.0, "turnover": 857400.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 194, "entries": 12, "decided": 12, "wins": 7, "pnl": 34350.0, "turnover": 16652500.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 3, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260819": {"A": {"fires": 22, "entries": 2, "decided": 2, "wins": 1, "pnl": 2650.0, "turnover": 2345000.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 272, "entries": 14, "decided": 14, "wins": 4, "pnl": -6030.0, "turnover": 16041400.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 3, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260820": {"A": {"fires": 7, "entries": 2, "decided": 2, "wins": 2, "pnl": 7150.0, "turnover": 2770300.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 113, "entries": 5, "decided": 5, "wins": 3, "pnl": 13000.0, "turnover": 7105400.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 3, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260821": {"A": {"fires": 2, "entries": 2, "decided": 2, "wins": 1, "pnl": 6300.0, "turnover": 2622600.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 98, "entries": 5, "decided": 5, "wins": 4, "pnl": 33400.0, "turnover": 7051400.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 4, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260823": {}, "20260824": {"A": {"fires": 7, "entries": 3, "decided": 3, "wins": 3, "pnl": 14800.0, "turnover": 3682800.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 85, "entries": 6, "decided": 6, "wins": 1, "pnl": -17100.0, "turnover": 8553900.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 5, "entries": 1, "decided": 1, "wins": 1, "pnl": 6600.0, "turnover": 1467400.0, "open_count": 0, "open_amount": 0.0}}, "20260825": {"A": {"fires": 7, "entries": 2, "decided": 2, "wins": 2, "pnl": 25800.0, "turnover": 2838900.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 82, "entries": 4, "decided": 4, "wins": 3, "pnl": 7150.0, "turnover": 5872400.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 1, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260826": {"A": {"fires": 4, "entries": 1, "decided": 1, "wins": 0, "pnl": -6000.0, "turnover": 1344400.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 133, "entries": 6, "decided": 6, "wins": 3, "pnl": 14100.0, "turnover": 8526100.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 3, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260827": {"A": {"fires": 3, "entries": 1, "decided": 1, "wins": 0, "pnl": -1800.0, "turnover": 1437000.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 111, "entries": 6, "decided": 6, "wins": 4, "pnl": 10550.0, "turnover": 8538950.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 4, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260828": {"A": {"fires": 3, "entries": 2, "decided": 2, "wins": 1, "pnl": -4100.0, "turnover": 2584000.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 123, "entries": 6, "decided": 6, "wins": 2, "pnl": 10100.0, "turnover": 8395150.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 4, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260829": {}, "20260830": {}, "20260831": {"A": {"fires": 8, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 115, "entries": 2, "decided": 2, "wins": 1, "pnl": 890.0, "turnover": 2689960.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 9, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260901": {"B": {"fires": 81, "entries": 4, "decided": 4, "wins": 2, "pnl": 2500.0, "turnover": 4229400.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 8, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260902": {"A": {"fires": 11, "entries": 3, "decided": 3, "wins": 1, "pnl": -2640.0, "turnover": 3591900.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 112, "entries": 3, "decided": 3, "wins": 0, "pnl": -18013.3, "turnover": 4161463.333333333, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 6, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260903": {"A": {"fires": 6, "entries": 2, "decided": 2, "wins": 1, "pnl": -4790.0, "turnover": 1922990.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 62, "entries": 5, "decided": 5, "wins": 3, "pnl": 4550.0, "turnover": 6961150.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 13, "entries": 1, "decided": 1, "wins": 1, "pnl": 11680.0, "turnover": 1495520.0, "open_count": 0, "open_amount": 0.0}}, "20260904": {"A": {"fires": 7, "entries": 3, "decided": 3, "wins": 1, "pnl": -9860.0, "turnover": 3016260.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 63, "entries": 4, "decided": 4, "wins": 2, "pnl": -130.0, "turnover": 5269130.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 8, "entries": 1, "decided": 1, "wins": 1, "pnl": 3800.0, "turnover": 873200.0, "open_count": 0, "open_amount": 0.0}}, "20260906": {}, "20260907": {"A": {"fires": 10, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 77, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 10, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260908": {"A": {"fires": 8, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 163, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 5, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260909": {"A": {"fires": 7, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 186, "entries": 10, "decided": 10, "wins": 3, "pnl": 26313.300000000003, "turnover": 22690446.666666664, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 4, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260910": {"A": {"fires": 11, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 186, "entries": 6, "decided": 6, "wins": 4, "pnl": 5610.0, "turnover": 13579160.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 5, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260911": {"A": {"fires": 3, "entries": 1, "decided": 1, "wins": 1, "pnl": 27210.0, "turnover": 3414640.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 158, "entries": 6, "decided": 6, "wins": 6, "pnl": 102670.0, "turnover": 19062110.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 5, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260913": {}, "20260914": {"A": {"fires": 6, "entries": 2, "decided": 2, "wins": 0, "pnl": -17610.0, "turnover": 2876010.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 141, "entries": 13, "decided": 13, "wins": 7, "pnl": 7920.0, "turnover": 24696470.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 8, "entries": 1, "decided": 1, "wins": 0, "pnl": -580.0, "turnover": 1758380.0, "open_count": 0, "open_amount": 0.0}}, "20260915": {"A": {"fires": 2, "entries": 1, "decided": 1, "wins": 0, "pnl": -13140.0, "turnover": 2200740.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 75, "entries": 12, "decided": 12, "wins": 4, "pnl": -72960.0, "turnover": 25209950.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 4, "entries": 1, "decided": 1, "wins": 1, "pnl": 4700.0, "turnover": 2344100.0, "open_count": 0, "open_amount": 0.0}}, "20260916": {"A": {"fires": 7, "entries": 2, "decided": 2, "wins": 1, "pnl": -8490.0, "turnover": 5142740.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 101, "entries": 13, "decided": 13, "wins": 7, "pnl": -27305.0, "turnover": 33761235.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 4, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20260917": {"A": {"fires": 15, "entries": 5, "decided": 5, "wins": 3, "pnl": -14580.0, "turnover": 13806730.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 68, "entries": 5, "decided": 5, "wins": 4, "pnl": 13350.0, "turnover": 14098490.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 15, "entries": 1, "decided": 1, "wins": 1, "pnl": 9760.0, "turnover": 2968240.0, "open_count": 0, "open_amount": 0.0}}, "20260918": {"A": {"fires": 4, "entries": 3, "decided": 3, "wins": 1, "pnl": 5100.0, "turnover": 6384500.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 26, "entries": 8, "decided": 8, "wins": 3, "pnl": -36110.0, "turnover": 9878060.0, "open_count": 0, "open_amount": 0.0}, "D": {"fires": 3, "entries": 3, "decided": 3, "wins": 1, "pnl": 2150.0, "turnover": 9063350.0, "open_count": 0, "open_amount": 0.0}}, "20260923": {}, "20260924": {"ALPHA": {"fires": 267, "entries": 21, "decided": 21, "wins": 11, "pnl": 22250.0, "turnover": 30257480.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 132, "entries": 18, "decided": 18, "wins": 1, "pnl": -96410.0, "turnover": 36764710.0, "open_count": 0, "open_amount": 0.0}}, "20260925": {"ALPHA": {"fires": 218, "entries": 19, "decided": 19, "wins": 7, "pnl": -82830.0, "turnover": 34626540.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 65, "entries": 11, "decided": 11, "wins": 10, "pnl": 134545.0, "turnover": 30420105.0, "open_count": 0, "open_amount": 0.0}}, "20260927": {}, "20260928": {"ALPHA": {"fires": 285, "entries": 8, "decided": 8, "wins": 6, "pnl": 15840.0, "turnover": 10822260.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 114, "entries": 14, "decided": 14, "wins": 2, "pnl": -154370.0, "turnover": 36167470.0, "open_count": 0, "open_amount": 0.0}}, "20260929": {"ALPHA": {"fires": 210, "entries": 9, "decided": 9, "wins": 4, "pnl": -21185.0, "turnover": 13886445.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 98, "entries": 16, "decided": 16, "wins": 6, "pnl": -17305.0, "turnover": 34845735.0, "open_count": 0, "open_amount": 0.0}}, "20260930": {"ALPHA": {"fires": 281, "entries": 10, "decided": 10, "wins": 7, "pnl": 6065.0, "turnover": 14084945.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 109, "entries": 16, "decided": 16, "wins": 11, "pnl": 184293.3, "turnover": 37549436.666666664, "open_count": 0, "open_amount": 0.0}}, "20261001": {"ALPHA": {"fires": 231, "entries": 11, "decided": 11, "wins": 5, "pnl": -21850.0, "turnover": 16520030.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 164, "entries": 21, "decided": 21, "wins": 17, "pnl": 210560.0, "turnover": 38158450.0, "open_count": 0, "open_amount": 0.0}}, "20261002": {"ALPHA": {"fires": 208, "entries": 9, "decided": 9, "wins": 3, "pnl": -29075.0, "turnover": 13216225.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 103, "entries": 15, "decided": 15, "wins": 3, "pnl": -125770.0, "turnover": 36166370.0, "open_count": 0, "open_amount": 0.0}}, "20261005": {"ALPHA": {"fires": 296, "entries": 7, "decided": 7, "wins": 7, "pnl": 21080.0, "turnover": 10781320.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 73, "entries": 12, "decided": 12, "wins": 7, "pnl": 104980.0, "turnover": 28821020.0, "open_count": 0, "open_amount": 0.0}}, "20261006": {"ALPHA": {"fires": 250, "entries": 9, "decided": 9, "wins": 8, "pnl": 36188.3, "turnover": 13475161.666666668, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 98, "entries": 13, "decided": 13, "wins": 13, "pnl": 151460.0, "turnover": 27673240.0, "open_count": 0, "open_amount": 0.0}}, "20261007": {"ALPHA": {"fires": 224, "entries": 12, "decided": 12, "wins": 6, "pnl": -40223.0, "turnover": 17731143.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 91, "entries": 12, "decided": 12, "wins": 1, "pnl": -115850.0, "turnover": 34132020.0, "open_count": 0, "open_amount": 0.0}}, "20261008": {"ALPHA": {"fires": 225, "entries": 10, "decided": 10, "wins": 7, "pnl": 3980.0, "turnover": 3594130.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 130, "entries": 3, "decided": 3, "wins": 1, "pnl": 2170.0, "turnover": 1427830.0, "open_count": 0, "open_amount": 0.0}}, "20261009": {"ALPHA": {"fires": 212, "entries": 10, "decided": 10, "wins": 7, "pnl": 7570.0, "turnover": 4103180.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 90, "entries": 1, "decided": 1, "wins": 1, "pnl": 1060.0, "turnover": 508139.99999999994, "open_count": 0, "open_amount": 0.0}}, "20261012": {}, "20261013": {"ALPHA": {"fires": 238, "entries": 6, "decided": 6, "wins": 3, "pnl": 1190.0, "turnover": 4293160.0, "open_count": 0, "open_amount": 0.0}, "ALPHA_INV": {"fires": 0, "entries": 2, "decided": 2, "wins": 1, "pnl": -211.0, "turnover": 3234902.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 63, "entries": 1, "decided": 1, "wins": 1, "pnl": 880.0, "turnover": 1588320.0, "open_count": 0, "open_amount": 0.0}, "GAP_BUY": {"fires": 0, "entries": 1, "decided": 1, "wins": 0, "pnl": -16488.0, "turnover": 1617198.0, "open_count": 0, "open_amount": 0.0}}, "20261014": {"ALPHA": {"fires": 339, "entries": 11, "decided": 11, "wins": 5, "pnl": -15590.0, "turnover": 16646240.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 104, "entries": 17, "decided": 17, "wins": 12, "pnl": 156270.0, "turnover": 30808880.0, "open_count": 0, "open_amount": 0.0}}, "20261015": {"ALPHA": {"fires": 342, "entries": 12, "decided": 12, "wins": 9, "pnl": 18900.0, "turnover": 8878910.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 115, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "GAP_BUY": {"fires": 0, "entries": 1, "decided": 1, "wins": 0, "pnl": -16898.0, "turnover": 1624350.0, "open_count": 0, "open_amount": 0.0}}, "20261016": {"ALPHA": {"fires": 330, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "ALPHA_INV": {"fires": 0, "entries": 3, "decided": 3, "wins": 0, "pnl": -25806.2, "turnover": 4878814.2, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 28, "entries": 7, "decided": 7, "wins": 5, "pnl": 49030.0, "turnover": 22149370.0, "open_count": 0, "open_amount": 0.0}}, "20261019": {"ALPHA": {"fires": 271, "entries": 11, "decided": 11, "wins": 7, "pnl": -3155.0, "turnover": 7656705.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 95, "entries": 9, "decided": 9, "wins": 7, "pnl": 42390.0, "turnover": 14196680.0, "open_count": 0, "open_amount": 0.0}, "GAP_BUY": {"fires": 0, "entries": 1, "decided": 1, "wins": 1, "pnl": 8052.0, "turnover": 1625284.0, "open_count": 0, "open_amount": 0.0}}, "20261020": {"ALPHA": {"fires": 303, "entries": 9, "decided": 9, "wins": 6, "pnl": 10120.0, "turnover": 13099830.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 72, "entries": 5, "decided": 5, "wins": 1, "pnl": -59010.0, "turnover": 15789190.0, "open_count": 0, "open_amount": 0.0}}, "20261021": {"ALPHA": {"fires": 350, "entries": 7, "decided": 7, "wins": 6, "pnl": 20180.0, "turnover": 10501820.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 43, "entries": 5, "decided": 5, "wins": 0, "pnl": -53680.0, "turnover": 15630530.0, "open_count": 0, "open_amount": 0.0}}, "20261022": {"ALPHA": {"fires": 297, "entries": 8, "decided": 8, "wins": 4, "pnl": -20700.0, "turnover": 11476050.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 44, "entries": 2, "decided": 2, "wins": 0, "pnl": -6560.0, "turnover": 6076460.0, "open_count": 0, "open_amount": 0.0}}, "20261023": {"ALPHA": {"fires": 198, "entries": 6, "decided": 6, "wins": 1, "pnl": -83910.0, "turnover": 18918990.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 49, "entries": 13, "decided": 13, "wins": 4, "pnl": -33890.0, "turnover": 19427060.0, "open_count": 0, "open_amount": 0.0}, "GAP_BUY": {"fires": 0, "entries": 3, "decided": 3, "wins": 2, "pnl": 817.0, "turnover": 4865339.0, "open_count": 0, "open_amount": 0.0}}, "20261026": {"ALPHA": {"fires": 401, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 53, "entries": 1, "decided": 1, "wins": 0, "pnl": -6510.0, "turnover": 3211290.0, "open_count": 0, "open_amount": 0.0}}, "20261027": {"ALPHA": {"fires": 421, "entries": 7, "decided": 7, "wins": 4, "pnl": -8670.0, "turnover": 21443870.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 31, "entries": 8, "decided": 8, "wins": 5, "pnl": 31790.0, "turnover": 25311960.0, "open_count": 0, "open_amount": 0.0}}, "20261028": {"ALPHA": {"fires": 356, "entries": 7, "decided": 7, "wins": 3, "pnl": -46740.0, "turnover": 21288010.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 27, "entries": 9, "decided": 9, "wins": 0, "pnl": -111865.0, "turnover": 28609105.0, "open_count": 0, "open_amount": 0.0}}, "20261029": {"ALPHA": {"fires": 323, "entries": 12, "decided": 12, "wins": 7, "pnl": -4960.0, "turnover": 18196800.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 22, "entries": 7, "decided": 7, "wins": 4, "pnl": 13195.0, "turnover": 22094785.0, "open_count": 0, "open_amount": 0.0}}, "20261030": {"ALPHA": {"fires": 361, "entries": 7, "decided": 7, "wins": 4, "pnl": 770.0, "turnover": 4775690.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 49, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "GAP_BUY": {"fires": 0, "entries": 3, "decided": 3, "wins": 0, "pnl": -49382.0, "turnover": 4798845.0, "open_count": 0, "open_amount": 0.0}}, "20261102": {"ALPHA": {"fires": 355, "entries": 10, "decided": 10, "wins": 6, "pnl": 4790.0, "turnover": 7543720.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 76, "entries": 11, "decided": 11, "wins": 4, "pnl": -38250.0, "turnover": 16653880.0, "open_count": 0, "open_amount": 0.0}}, "20261105": {"ALPHA": {"fires": 247, "entries": 14, "decided": 14, "wins": 6, "pnl": -10620.0, "turnover": 20408580.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 4, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20261109": {"ALPHA": {"fires": 241, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 11, "entries": 4, "decided": 4, "wins": 4, "pnl": 85250.0, "turnover": 12366750.0, "open_count": 0, "open_amount": 0.0}}, "20261110": {"ALPHA": {"fires": 363, "entries": 12, "decided": 12, "wins": 11, "pnl": 70200.0, "turnover": 18374340.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 18, "entries": 5, "decided": 5, "wins": 0, "pnl": -71100.0, "turnover": 15614050.0, "open_count": 0, "open_amount": 0.0}}, "20261111": {"ALPHA": {"fires": 325, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 16, "entries": 3, "decided": 3, "wins": 0, "pnl": -47300.0, "turnover": 9351650.0, "open_count": 0, "open_amount": 0.0}}, "20261112": {"ALPHA": {"fires": 288, "entries": 8, "decided": 8, "wins": 6, "pnl": 19250.0, "turnover": 11117900.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 15, "entries": 4, "decided": 4, "wins": 2, "pnl": 5650.0, "turnover": 12395850.0, "open_count": 0, "open_amount": 0.0}}, "20261113": {"ALPHA": {"fires": 509, "entries": 12, "decided": 12, "wins": 9, "pnl": 46750.0, "turnover": 16032950.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 16, "entries": 2, "decided": 2, "wins": 2, "pnl": 40600.0, "turnover": 6319720.0, "open_count": 0, "open_amount": 0.0}}, "20261116": {"ALPHA": {"fires": 389, "entries": 12, "decided": 12, "wins": 10, "pnl": 41400.0, "turnover": 17856500.0, "open_count": 0, "open_amount": 0.0}}, "20261117": {"ALPHA": {"fires": 292, "entries": 13, "decided": 13, "wins": 6, "pnl": -10990.0, "turnover": 8729800.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 3, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}}, "20261119": {"ALPHA": {"fires": 387, "entries": 13, "decided": 13, "wins": 7, "pnl": 9860.0, "turnover": 19163740.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 20, "entries": 5, "decided": 5, "wins": 1, "pnl": -47450.0, "turnover": 14896050.0, "open_count": 0, "open_amount": 0.0}}, "20261124": {"ALPHA": {"fires": 281, "entries": 0, "decided": 0, "wins": 0, "pnl": 0.0, "turnover": 0.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 38, "entries": 11, "decided": 11, "wins": 7, "pnl": -8260.0, "turnover": 31539660.0, "open_count": 0, "open_amount": 0.0}}, "20261125": {"ALPHA": {"fires": 326, "entries": 7, "decided": 7, "wins": 6, "pnl": 18900.0, "turnover": 4761150.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 9, "entries": 1, "decided": 1, "wins": 0, "pnl": -7200.0, "turnover": 1523700.0, "open_count": 0, "open_amount": 0.0}}, "20261126": {"ALPHA": {"fires": 266, "entries": 23, "decided": 23, "wins": 14, "pnl": 39920.0, "turnover": 33635770.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 37, "entries": 8, "decided": 8, "wins": 0, "pnl": -132600.0, "turnover": 24900350.0, "open_count": 0, "open_amount": 0.0}}, "20261127": {"ALPHA": {"fires": 320, "entries": 6, "decided": 6, "wins": 6, "pnl": 38230.0, "turnover": 9325640.0, "open_count": 0, "open_amount": 0.0}, "B": {"fires": 11, "entries": 2, "decided": 2, "wins": 0, "pnl": -32450.0, "turnover": 6156150.0, "open_count": 0, "open_amount": 0.0}}, "20261129": {}}}, "/api/today": {"date": "20261129", "gap": null, "scaled": false, "exposure_cap": null, "gap_buy": "買わない（09:30より後に起動）", "gate": "無効（基準が作れない）", "gate_skips": null, "alpha1_skips": null, "idx_ratio": null, "inv_buys": null, "inv_judges": null, "cap_skips": null}};
+(function () {
+  var orig = window.fetch;
+  window.fetch = function (u, o) {
+    try {
+      var p = new URL(String(u), location.href).pathname;
+      if (Object.prototype.hasOwnProperty.call(window.__SNAP__, p)) {
+        return Promise.resolve(new Response(JSON.stringify(window.__SNAP__[p]),
+          {status: 200, headers: {"Content-Type": "application/json"}}));
+      }
+    } catch (e) {}
+    return orig ? orig(u, o) : Promise.reject(new Error("snapshot"));
+  };
+  /* #click=戦績|週 … 読み込み後、その文字のボタンを順に押す（画像を撮るため） */
+  window.addEventListener("load", function () {
+    var m = decodeURIComponent(location.hash || "").match(/click=([^&]+)/);
+    var bar = document.createElement("div");
+    bar.textContent = "保存した画面（2026/11/29 16:00 時点）";
+    bar.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99999;padding:4px 10px;font:12px sans-serif;" +
+                        "background:rgba(0,0,0,.65);color:#fff;text-align:center";
+    document.body.appendChild(bar);
+    if (!m) return;
+    var labels = m[1].split("|"), i = 0;
+    (function next() {
+      if (i >= labels.length) return;
+      var lab = labels[i++];
+      var els = Array.prototype.slice.call(document.querySelectorAll("button, [role=button], .tab, a, div, span"));
+      var hit = els.filter(function (e) { return (e.textContent || "").trim() === lab && e.children.length === 0; })[0]
+             || els.filter(function (e) { return (e.textContent || "").trim() === lab; })[0];
+      if (hit) hit.click();
+      setTimeout(next, 700);
+    })();
+  });
+})();
+</script>
+<script>
+const API_BASE = (location.origin.startsWith('http') && !location.origin.includes('file'))
+                 ? location.origin : 'http://localhost:8080';
+let CAPITAL = 10000000;
+// ★2026/10/12: 表示は α・B・インバース（1357）・δ（窓下げ買い 1321）の4つ。
+//   合計は過去の A・C・D・E も含めて全部足す（過去の期間の数字が変わらないように）。
+const STRATS = ['ALPHA','ALPHA_INV','A','B','C','D','E','GAP_BUY'];      // 集計（合計）に使う全部
+const SHOW = ['ALPHA','B','ALPHA_INV','GAP_BUY'];                         // カードで見せる4つ
+const OLD = ['A','C','D','E'];                                            // 旧戦略（期間内に数字がある時だけ1枚にまとめて出す）
+const STRAT_LABEL = {ALPHA:'α',B:'B',ALPHA_INV:'インバース',GAP_BUY:'δ'};
+const STRAT_NAMES = {ALPHA:'反発初動',B:'箱下限反発',ALPHA_INV:'1357・1306上昇時',GAP_BUY:'窓下げ買い 1321'};
+let todayInfo = null;
+const ASSET_FROM = '20260901';   // ★2026/10/12: 資産ページ（累積損益・推移・日次）はこの日から数える
+let byDate = {};
+let curPage = 0;
+let curPeriod = 'day';         // 'day'|'week'|'month'|'3day'|'all'|'custom'
+let customRange = null;        // {from:'YYYYMMDD', to:'YYYYMMDD'}
+
+// 期間ボタンの選択
+function setPeriod(p){
+  curPeriod = p;
+  customRange = null;
+  document.querySelectorAll('.pbtn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.p===p);
+  });
+  document.getElementById('calPanel').classList.remove('open');
+  render();
+}
+function toggleCal(){
+  document.getElementById('calPanel').classList.toggle('open');
+}
+function applyCal(){
+  const from = (document.getElementById('calFrom').value||'').replace(/-/g,'');
+  const to   = (document.getElementById('calTo').value||'').replace(/-/g,'');
+  if(!from || !to){ alert('開始日と終了日を選んでください'); return; }
+  customRange = {from: from<=to?from:to, to: from<=to?to:from};
+  curPeriod = 'custom';
+  document.querySelectorAll('.pbtn').forEach(b=>b.classList.remove('active'));
+  document.querySelector('.pbtn.cal').classList.add('active');
+  render();
+}
+
+// 現在の期間に該当する日付キー一覧を返す
+function periodDates(){
+  const all = Object.keys(byDate).filter(d=>dayHasData(d)).sort();
+  if(!all.length) return [];
+
+  if(curPeriod==='all') return all;
+  if(curPeriod==='custom' && customRange){
+    return all.filter(d=> d>=customRange.from && d<=customRange.to);
+  }
+  // 「日」= 最新の取引があった日
+  const tradeDays = all.filter(d=>dayDecided(d)>0 || (byDate[d] && STRATS.some(s=>byDate[d][s] && byDate[d][s].entries>0)));
+  const latest = (tradeDays.length?tradeDays:all).slice(-1)[0];
+  if(curPeriod==='day') return [latest];
+
+  const y=+latest.slice(0,4), mo=+latest.slice(4,6), da=+latest.slice(6,8);
+  const latestDate = new Date(y, mo-1, da);
+  const toKey = dt => dt.getFullYear().toString()
+    + String(dt.getMonth()+1).padStart(2,'0')
+    + String(dt.getDate()).padStart(2,'0');
+
+  let fromKey;
+  if(curPeriod==='3day'){
+    // 3日 = 最新日から遡って3日ぶん
+    const f = new Date(latestDate); f.setDate(f.getDate()-2);
+    fromKey = toKey(f);
+  } else if(curPeriod==='week'){
+    // 週 = 最新日のある週の月曜〜最新日
+    const dow = latestDate.getDay();            // 0=日,1=月,...6=土
+    const back = (dow===0 ? 6 : dow-1);         // 月曜まで何日戻るか
+    const f = new Date(latestDate); f.setDate(f.getDate()-back);
+    fromKey = toKey(f);
+  } else if(curPeriod==='month'){
+    // 月 = 最新日のある月の1日〜最新日
+    fromKey = `${y}${String(mo).padStart(2,'0')}01`;
+  } else {
+    fromKey = '00000000';
+  }
+  return all.filter(d=> d>=fromKey && d<=latest);
+}
+
+function periodLabel(){
+  const ds = periodDates();
+  if(curPeriod==='all') return '全期間';
+  if(!ds.length) return '—';
+  const fmt = d=>`${d.slice(4,6)}/${d.slice(6,8)}`;
+  if(ds.length===1) return fmt(ds[0]);
+  return `${fmt(ds[0])}〜${fmt(ds[ds.length-1])}`;
+}
+
+function goPage(p){
+  curPage = p;
+  document.getElementById('slider').style.transform = `translateX(-${p*50}%)`;
+  document.getElementById('tab0').classList.toggle('active', p===0);
+  document.getElementById('tab1').classList.toggle('active', p===1);
+}
+let touchX=null, touchY=null;
+document.addEventListener('touchstart', e=>{ touchX=e.touches[0].clientX; touchY=e.touches[0].clientY; }, {passive:true});
+document.addEventListener('touchend', e=>{
+  if(touchX===null) return;
+  const dx=e.changedTouches[0].clientX-touchX, dy=e.changedTouches[0].clientY-touchY;
+  if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)){
+    if(dx<0 && curPage===0) goPage(1);
+    if(dx>0 && curPage===1) goPage(0);
+  }
+  touchX=null; touchY=null;
+}, {passive:true});
+
+let _loading = false;   // ★二重押し防止（グルグル中に再度押しても多重実行しない）
+async function loadData(){
+  if(_loading) return;          // すでに読み込み中なら無視
+  _loading = true;
+  const btn = document.getElementById('refreshBtn');
+  if(btn) btn.disabled = true;  // 読み込み中はボタンを無効化
+  document.getElementById('fabIcon').innerHTML = '<span class="spin"></span>';
+  document.getElementById('statusLine').innerHTML = '<span class="dot err"></span>取得中…';
+  try{
+    // ★v10: 生データを日ごとに大量取得するのをやめ、集計済みの軽量APIを1回だけ叩く。
+    //   これで巨大なsignals送信による接続断(10054)・更新中フリーズを根絶する。
+    // ★修正: PCオフ時に応答を待ち続けてグルグルが止まらない問題を、
+    //   タイムアウト(6秒)で強制的に打ち切って防ぐ。
+    const ctrl = new AbortController();
+    const timer = setTimeout(()=>ctrl.abort(), 25000);
+    let res;
+    try{
+      res = await fetch(`${API_BASE}/api/summary`, {signal: ctrl.signal});
+    } finally {
+      clearTimeout(timer);
+    }
+    if(!res.ok) throw new Error('接続不可');
+    const data = await res.json();
+    byDate = data.dates || {};              // {日付:{A:{...},C:{...}}} の集計
+    if(data.capital) CAPITAL = parseFloat(data.capital) || CAPITAL;
+    const dates = Object.keys(byDate).sort();
+    // カレンダーの選択可能範囲をデータに合わせる
+    if(dates.length){
+      const toISO = d=>`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}`;
+      const cf = document.getElementById('calFrom'), ct = document.getElementById('calTo');
+      if(cf && ct){
+        cf.min = ct.min = toISO(dates[0]);
+        cf.max = ct.max = toISO(dates[dates.length-1]);
+        // ★2026/10/12: カレンダーの初期値は「今日」（今日の記録が無ければ記録のある最新日）
+        const _now = new Date();
+        const _todayKey = _now.getFullYear()+String(_now.getMonth()+1).padStart(2,'0')+String(_now.getDate()).padStart(2,'0');
+        const _def = toISO(_todayKey <= dates[dates.length-1] ? _todayKey : dates[dates.length-1]);
+        if(!cf.value) cf.value = _def;
+        if(!ct.value) ct.value = _def;
+      }
+    }
+    document.getElementById('statusLine').innerHTML = '<span class="dot"></span>接続OK';
+    document.getElementById('updateLine').textContent =
+      new Date().toLocaleTimeString('ja-JP')+' / '+dates.length+'日分';
+    saveCache();   // ★v10: 受信できたら毎回スマホ内に保存
+    render();
+    loadToday();   // ★2026/10/12 今日の状況（別に取る。失敗しても戦績はそのまま）
+  }catch(e){
+    // ★v10: 接続できない時は、保存してある最後の状態を表示する
+    //   （タイムアウトのabortもここに来る＝PCオフ時は数秒で保存データ表示に切替）
+    const cached = loadCache();
+    if(cached){
+      render();
+      document.getElementById('statusLine').innerHTML =
+        '<span class="dot err"></span>保存データ表示中（PC停止中）';
+      document.getElementById('updateLine').textContent = '最終更新 ' + cached.savedAt;
+    }else{
+      document.getElementById('statusLine').innerHTML='<span class="dot err"></span>接続エラー';
+      document.getElementById('updateLine').textContent='PCで起動中か確認';
+      document.getElementById('stratList').innerHTML=
+        '<div class="empty">サーバーに接続できません。<br>自宅PCで python main.py --mode live が<br>起動しているか確認してください。<br><br>（まだ一度も受信していないため、<br>保存データもありません）</div>';
+    }
+  }finally{
+    document.getElementById('fabIcon').textContent='⟳';
+    _loading = false;                       // ★必ず解除（グルグルを止める）
+    if(btn) btn.disabled = false;           // ★ボタンを再有効化
+  }
+}
+function collect(dateKeys){
+  // ★v10: 集計モデル用。指定日の日別集計オブジェクトの配列を返す。
+  return dateKeys.map(d=>byDate[d]).filter(Boolean);
+}
+
+// ★v10: 集計モデルのヘルパー（byDate[d] = {A:{fires,entries,decided,wins,pnl,turnover},...}）
+function _emptyStat(){ return {fires:0,entries:0,decided:0,wins:0,losses:0,pnl:0,turnover:0,open_count:0,open_amount:0,wr:null}; }
+function sumStat(dateKeys, stype){
+  const a = _emptyStat();
+  dateKeys.forEach(d=>{
+    const day = byDate[d]; if(!day) return;
+    (stype ? [stype] : STRATS).forEach(s=>{
+      const v = day[s]; if(!v) return;
+      a.fires+=v.fires||0; a.entries+=v.entries||0; a.decided+=v.decided||0;
+      a.wins+=v.wins||0; a.pnl+=v.pnl||0; a.turnover+=v.turnover||0;
+      a.open_count+=v.open_count||0; a.open_amount+=v.open_amount||0;
+    });
+  });
+  a.losses = a.decided - a.wins;
+  a.wr = a.decided ? a.wins/a.decided*100 : null;
+  return a;
+}
+function dayPnl(d){ const day=byDate[d]||{}; let p=0; STRATS.forEach(s=>{ if(day[s]) p+=day[s].pnl||0; }); return p; }
+function dayDecided(d){ const day=byDate[d]||{}; let n=0; STRATS.forEach(s=>{ if(day[s]) n+=day[s].decided||0; }); return n; }
+function dayHasData(d){ const day=byDate[d]||{}; return STRATS.some(s=>day[s] && ((day[s].fires||0)||(day[s].entries||0)||(day[s].decided||0))); }
+
+// ---- ★v10: スマホ内保存（PC停止中でも最後の状態を表示）----------------
+//   集計モデル（byDate）はもともと小さいので、そのまま保存できる。
+//   同じブラウザで開けば残る。
+const CACHE_KEY = 'autotrader_mobile_cache_v4';
+function saveCache(){
+  try{
+    // 集計モデルなので byDate をそのまま保存（小さい）
+    const payload = {
+      v: 4, savedAt: new Date().toLocaleString('ja-JP'),
+      capital: CAPITAL, byDate: byDate, today: todayInfo
+    };
+    localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+  }catch(e){ /* 容量超過などは黙って無視（保存できなくても本体は動く） */ }
+}
+function loadCache(){
+  try{
+    const raw = localStorage.getItem(CACHE_KEY);
+    if(!raw) return null;
+    const p = JSON.parse(raw);
+    if(!p || !p.byDate) return null;
+    byDate = p.byDate;
+    if(p.today) todayInfo = p.today;
+    if(p.capital) CAPITAL = parseFloat(p.capital) || CAPITAL;
+    return p;
+  }catch(e){ return null; }
+}
+
+// ★v10: 集計モデル対応。dateKeys（日付配列）と戦略から集計統計を返す。
+function statsFor(dateKeys, stype){
+  return sumStat(dateKeys, stype);
+}
+function yen(n){ return (n>=0?'+':'−')+'¥'+Math.abs(Math.round(n)).toLocaleString('ja-JP'); }
+function yenPlain(n){ return '¥'+Math.round(n).toLocaleString('ja-JP'); }
+function pct(n){ return (n>=0?'+':'−')+Math.abs(n).toFixed(2)+'%'; }
+function cls(n){ return n>0?'win':(n<0?'lose':'muted'); }
+
+// ★α状態ランプ：9:10〜9:40=稼働中(緑) / 9:40〜10:10=保有管理(黄) / それ以外=停止(灰)
+//   端末の時計（日本時間の想定）で判定。土日は「停止」。
+function renderAlphaLamp(){
+  const el = document.getElementById('alphaLine'); if(!el) return;
+  const now = new Date();
+  const wd = now.getDay();                 // 0=日,6=土
+  const hm = now.getHours()*60 + now.getMinutes();
+  let color='#5a6472', label='α 停止';
+  if(wd>=1 && wd<=5){
+    if(hm>=550 && hm<=580){ color='var(--win)'; label='α 稼働中（新規9:10〜9:40・1357判定9:15〜）'; }
+    else if(hm>580 && hm<=610){ color='var(--accent2,#e6a23c)'; label='α 保有管理（10:10フラットまで）'; }
+  }
+  el.innerHTML = '<span class="dot" style="background:'+color+'"></span>'+label;
+}
+
+function render(){
+  renderAlphaLamp();
+  const dateKeys = periodDates();
+  document.getElementById('periodLabel').textContent = periodLabel();
+  const tot = statsFor(dateKeys, null);
+  const pe = document.getElementById('totalPnl');
+  pe.textContent = tot.decided ? yen(tot.pnl) : '—';
+  pe.className = 'hero-pnl '+cls(tot.pnl);
+  const rate = tot.pnl/CAPITAL*100;
+  const re = document.getElementById('totalRate');
+  re.textContent = tot.decided ? '利益率 '+pct(rate)+'（元金比）' : '';
+  re.className = 'hero-rate '+cls(tot.pnl);
+  document.getElementById('totalWr').textContent = tot.wr===null?'—':tot.wr.toFixed(0)+'%';
+  document.getElementById('totalTrades').textContent = tot.decided+'件';
+  document.getElementById('totalEntries').textContent = (tot.entries||0)+'件';
+  // ★保有: 玉数だけでなく総保有金額も出す（全戦略の open_amount 合計）
+  document.getElementById('totalHolding').textContent =
+    (tot.open_count||0)+'件 '+yenPlain(tot.open_amount||0);
+  document.getElementById('totalSignals').textContent = tot.fires+'件';
+  document.getElementById('turnover').textContent = yenPlain(tot.turnover);
+  // ★資金稼働率＝現在の総保有金額 ÷ 元金（従来は累積売買代金÷1000万固定で過大だった）
+  document.getElementById('turnoverRate').textContent =
+    ((tot.open_amount||0)/CAPITAL*100).toFixed(0)+'%';
+
+  const oldSt = _emptyStat();
+  OLD.forEach(s=>{ const v=statsFor(dateKeys, s); ['fires','entries','decided','wins','pnl','turnover','open_count','open_amount'].forEach(k=>oldSt[k]+=v[k]||0); });
+  oldSt.losses = oldSt.decided-oldSt.wins; oldSt.wr = oldSt.decided? oldSt.wins/oldSt.decided*100 : null;
+  const cards = SHOW.map(s=>({key:s, label:STRAT_LABEL[s], name:STRAT_NAMES[s], st:statsFor(dateKeys, s)}));
+  if(oldSt.fires||oldSt.entries||oldSt.decided) cards.push({key:'OLD', label:'旧', name:'A・C・D・E（停止中）', st:oldSt});
+  document.getElementById('stratList').innerHTML = cards.map(c=>{
+    const s = c.key, st = c.st;
+    const active = st.fires>0||st.entries>0||st.decided>0;
+    const srate = st.pnl/CAPITAL*100;
+    return `<div class="strat" style="${active?'':'opacity:0.45'}">
+      <div class="strat-head">
+        <div><span class="strat-name">${c.label}</span><span class="strat-badge">${c.name}</span></div>
+        <div style="text-align:right">
+          <div class="strat-pnl ${cls(st.pnl)}">${st.decided?yen(st.pnl):'—'}</div>
+          <div class="strat-rate ${cls(st.pnl)}">${st.decided?pct(srate):''}</div>
+        </div>
+      </div>
+      <div class="strat-grid">
+        <div class="cell"><div class="cell-label">勝率</div>
+          <div class="cell-val ${st.wr>=50?'win':(st.wr!==null&&st.wr<40?'lose':'')}">${st.wr===null?'—':st.wr.toFixed(0)+'%'}</div></div>
+        <div class="cell"><div class="cell-label">勝/負</div><div class="cell-val">${st.wins}/${st.losses}</div></div>
+        <div class="cell"><div class="cell-label">発火</div><div class="cell-val">${st.fires}</div></div>
+        <div class="cell"><div class="cell-label">取引</div><div class="cell-val">${st.decided}</div></div>
+      </div>
+      <div class="strat-hold">保有 <b>${st.open_count||0}件</b>　<b>${yenPlain(st.open_amount||0)}</b></div>
+    </div>`;
+  }).join('');
+
+  renderAssets();
+  renderToday();
+}
+
+// ★2026/10/12 今日の状況（/api/today）。取れなくても戦績の表示には影響しない
+async function loadToday(){
+  try{
+    const ctrl = new AbortController(); const t = setTimeout(()=>ctrl.abort(), 15000);
+    let r; try{ r = await fetch(`${API_BASE}/api/today`, {signal: ctrl.signal}); } finally { clearTimeout(t); }
+    if(r.ok){ todayInfo = await r.json(); saveCache(); }
+  }catch(e){ /* 取れなければ保存データのまま */ }
+  renderToday();
+}
+function renderToday(){
+  const box = document.getElementById('todayRows'); if(!box) return;
+  const t = todayInfo;
+  if(!t || t.error){ box.innerHTML = '<div class="trow"><span>今日の状況は取得できません</span><b></b></div>'; return; }
+  const d = t.date||'';
+  document.getElementById('todayDate').textContent = (d? d.slice(4,6)+'/'+d.slice(6,8)+' ' : '')+'今日の状況';
+  const flag = document.getElementById('todayFlag');
+  flag.textContent = t.scaled ? '窓下げの日（縮小中）' : (t.gap==null ? '窓 未取得' : 'ふだんの日');
+  flag.classList.toggle('on', !!t.scaled);
+  const n = v => v==null ? '—' : v+'件';
+  const gap = t.gap==null ? '—' : (t.gap>=0?'+':'−')+Math.abs(Math.round(t.gap)).toLocaleString('ja-JP')+'円';
+  const ratio = t.idx_ratio==null ? '' : `（1306 寄り値比 ${t.idx_ratio>=0?'+':'−'}${Math.abs(t.idx_ratio).toFixed(2)}%）`;
+  const rows = [
+    ['日経の窓', gap + (t.scaled ? '・α/B 1玉0.5倍・上限50%' : '')],
+    ['日経ゲート', (t.gate||'—') + (t.gate_skips!=null ? `・B見送り ${t.gate_skips}件` : '')],
+    ['α-1 見送り', n(t.alpha1_skips) + ratio],
+    ['インバース（1357）', t.inv_buys==null ? '—' : `買い ${t.inv_buys}回`],
+    ['δ 窓下げ買い', t.gap_buy || (t.gap==null ? '—' : (t.gap<=-400 ? '9:30 に判定' : '対象外'))],
+  ];
+  if(t.cap_skips) rows.push(['上限50%で見送り', t.cap_skips+'件']);
+  box.innerHTML = rows.map(([k,v])=>`<div class="trow"><span>${k}</span><b>${v}</b></div>`).join('');
+}
+
+function renderAssets(){
+  // ★v10: 全日付の日別損益から累積を出す（集計モデル）
+  const allDays = Object.keys(byDate).sort().filter(d=>d>=ASSET_FROM);
+  const cum = allDays.reduce((a,d)=>a+dayPnl(d),0);
+  const ce = document.getElementById('assetCum');
+  ce.textContent = yen(cum); ce.className='asset-big '+cls(cum);
+  const ae = document.getElementById('assetRate');
+  ae.textContent = '利益率 '+pct(cum/CAPITAL*100)+'（元金比）'; ae.className='hero-rate '+cls(cum);
+  document.getElementById('assetBase').textContent = yenPlain(CAPITAL);
+  document.getElementById('assetTotal').textContent = yenPlain(CAPITAL+cum);
+  renderChart(); renderDaily();
+}
+
+function renderChart(){
+  // ★v10: 日ごとの損益を古い順に足した「累積損益カーブ」（決済がある日のみ）
+  const days = Object.keys(byDate).sort().filter(d=>d>=ASSET_FROM && dayDecided(d)>0);
+  const area = document.getElementById('chartArea');
+  if(days.length<1){ area.innerHTML='<div class="empty">決済トレードがまだありません</div>'; return; }
+  let cum=0; const pts=[]; days.forEach(d=>{cum+=dayPnl(d); pts.push(cum);});
+  const W=320,H=140,pad=8;
+  const min=Math.min(0,...pts),max=Math.max(0,...pts),range=(max-min)||1;
+  const x=i=>pad+(W-2*pad)*(pts.length===1?0.5:i/(pts.length-1));
+  const y=v=>pad+(H-2*pad)*(1-(v-min)/range);
+  const z=y(0);
+  const line=pts.map((v,i)=>`${i===0?'M':'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const ap=`${line} L${x(pts.length-1).toFixed(1)},${z.toFixed(1)} L${x(0).toFixed(1)},${z.toFixed(1)} Z`;
+  const last=pts[pts.length-1], col=last>=0?'var(--win)':'var(--lose)';
+  area.innerHTML=`<svg viewBox="0 0 ${W} ${H}">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${col}" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+    <line x1="${pad}" y1="${z}" x2="${W-pad}" y2="${z}" stroke="var(--border)" stroke-dasharray="3 3"/>
+    <path d="${ap}" fill="url(#g)"/>
+    <path d="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/></svg>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px">
+    <span>${days.length}日</span><span style="color:${col};font-weight:700">累積 ${yen(last)}</span></div>`;
+}
+
+function renderDaily(){
+  // ★v10: 集計モデルから日別損益を出す
+  const rows = Object.keys(byDate).sort().filter(d=>d>=ASSET_FROM).map(d=>({
+    d, pnl: dayPnl(d), decided: dayDecided(d)
+  })).filter(r=>r.decided>0);
+  const area = document.getElementById('dailyArea');
+  if(!rows.length){ area.innerHTML='<div class="empty">—</div>'; return; }
+  const maxAbs = Math.max(...rows.map(r=>Math.abs(r.pnl)),1);
+  area.innerHTML = rows.slice().reverse().map(r=>{
+    const w=Math.abs(r.pnl)/maxAbs*100, col=r.pnl>=0?'var(--win)':'var(--lose)';
+    const disp=`${r.d.slice(4,6)}/${r.d.slice(6,8)}`, rate=r.pnl/CAPITAL*100;
+    return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:12px">
+      <span style="width:42px;color:var(--muted)">${disp}</span>
+      <div style="flex:1;background:var(--card2);border-radius:4px;height:18px">
+        <div style="width:${w}%;height:100%;background:${col};border-radius:4px;opacity:0.7"></div></div>
+      <span style="width:76px;text-align:right;color:${col};font-weight:700">${yen(r.pnl)}</span>
+      <span style="width:48px;text-align:right;color:${col};font-size:10px">${pct(rate)}</span>
+    </div>`;
+  }).join('');
+}
+
+setTimeout(()=>{ const h=document.getElementById('swipeHint'); if(h) h.style.display='none'; }, 4000);
+loadData();
+setInterval(loadData, 900000);
+renderAlphaLamp();
+setInterval(renderAlphaLamp, 30000);   // ★α状態ランプは30秒ごとに更新（時刻で色が変わる）
+</script>
+</body>
+</html>
