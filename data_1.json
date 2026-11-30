@@ -1,12 +1,12 @@
 {
  "label": "① A/B/D/E 統合",
- "generated_at": "2026-11-27 15:40:12",
+ "generated_at": "2026-11-30 15:40:09",
  "summary": {
-  "total_pnl": 459147,
-  "total_decided": 1254,
-  "total_wins": 631,
-  "win_rate": 50.3,
-  "days": 128
+  "total_pnl": 507757,
+  "total_decided": 1270,
+  "total_wins": 642,
+  "win_rate": 50.6,
+  "days": 130
  },
  "days": [
   {
@@ -3868,6 +3868,51 @@
      "entries": 2,
      "fires": 11,
      "turnover": 6156150
+    }
+   }
+  },
+  {
+   "date": "20261129",
+   "date_disp": "2026/11/29",
+   "pnl": 0,
+   "cum_pnl": 459147,
+   "decided": 0,
+   "wins": 0,
+   "win_rate": 0.0,
+   "entries": 0,
+   "fires": 0,
+   "turnover": 0,
+   "by_strategy": {}
+  },
+  {
+   "date": "20261130",
+   "date_disp": "2026/11/30",
+   "pnl": 48610,
+   "cum_pnl": 507757,
+   "decided": 16,
+   "wins": 11,
+   "win_rate": 68.8,
+   "entries": 16,
+   "fires": 366,
+   "turnover": 26545050,
+   "by_strategy": {
+    "ALPHA": {
+     "pnl": 44210,
+     "decided": 14,
+     "wins": 10,
+     "win_rate": 71.4,
+     "entries": 14,
+     "fires": 353,
+     "turnover": 20427150
+    },
+    "B": {
+     "pnl": 4400,
+     "decided": 2,
+     "wins": 1,
+     "win_rate": 50.0,
+     "entries": 2,
+     "fires": 13,
+     "turnover": 6117900
     }
    }
   }
